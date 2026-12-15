@@ -1,41 +1,108 @@
 #include <stdio.h>
-#include <string.h>
-#include <ctype.h>
+#include <stdlib.h>
 
 /*
- * Ejercicio 1: Palindromo con punteros
- * Devuelve 1 si el texto entre ini y fin es palindromo, 0 si no.
- * Ignora espacios y mayusculas. NO uses bucles (for/while).
- *
- * Caso base: if(ini>=fin), cuando se crucen se termina todo
- * Caso recursivo: return esPalindromo(ini+1, fin-1) avanzamos al puntero inicio, retrocedemos el puntero fin
+ * Ejercicio 1: Arbol binario de busqueda (ABB)
+ * En un ABB, los valores menores van a la izquierda y los mayores
+ * a la derecha. Si un valor ya esta en el arbol, no se inserta otra vez.
  */
-int esPalindromo(const char *ini, const char *fin) {
-	if (ini >= fin) {
-        return 1;
-    }
-   if (isspace((unsigned char)*ini)) {
-        return esPalindromo(ini + 1, fin);
-    }
-    if (isspace((unsigned char)*fin)) {
-        return esPalindromo(ini, fin - 1);
-    }
-    if (tolower((unsigned char)*ini) != tolower((unsigned char)*fin)) {
-        return 0;
-    }
-	return esPalindromo(ini+1, fin-1);
+typedef struct Nodo {
+    int valor;
+    struct Nodo *izq;
+    struct Nodo *der;
+} Nodo;
+
+/* Crea un nodo nuevo sin hijos (ya esta hecha). */
+Nodo *nuevoNodo(int valor) {
+    Nodo *n = (Nodo *) malloc(sizeof(Nodo));
+    n->valor = valor;
+    n->izq = NULL;
+    n->der = NULL;
+    return n;
 }
 
-/* ---------- No modifiques lo de abajo ---------- */
-void probar(const char *texto, int esperado) {
-    int obtenido = esPalindromo(texto, texto + strlen(texto) - 1);
-    printf("%-20s -> %d (esperado %d)  %s\n", texto, obtenido, esperado,
-           obtenido == esperado ? "OK" : "FALLO");
+/*
+ * insertar (RECURSIVA, sin bucles): agrega valor al arbol y devuelve
+ * la raiz del arbol resultante.
+ * Caso base:  Si el nodo raiz es NULL, crea un nuevo nodo y o retornamos
+ * Caso recursivo: Llamamos dependiendo de la condicion, al subarbol izquierdo si el valor es menor, y si es mayor al subarbol derecho.
+ */
+Nodo *insertar(Nodo *raiz, int valor) {
+    if(raiz==NULL){
+    	Nodo* nuevo= (Nodo*)malloc(sizeof(Nodo));
+    	if(nuevo !=NULL){
+    		nuevo->valor=valor;
+    		nuevo->izq=NULL;
+    		nuevo->der=NULL;
+		}
+		return nuevo;
+	}
+	if(valor == raiz->valor){
+		return raiz;
+	}
+	if(valor < raiz->valor){
+		raiz->izq= insertar(raiz->izq, valor);
+	} else {
+		raiz->der = insertar(raiz->der, valor);
+	}
+	return raiz;
+}
+
+/*
+ * altura (RECURSIVA, sin bucles): numero de niveles del arbol.
+ * Un arbol vacio (NULL) tiene altura 0 y un solo nodo tiene altura 1.
+ * Caso base:      (escribe aqui cual es)
+ * Caso recursivo: (escribe aqui cual es)
+ */
+int altura(Nodo *raiz) {
+	if(raiz == NULL){
+		return 0;
+	}
+	int alt_izq = altura(raiz->izq);
+	int alt_der = altura(raiz->der);
+	
+	return 1+ (alt_izq > alt_der ? alt_izq : alt_der);
+}
+
+/* ---------- No modificar lo de abajo ---------- */
+void guardarInorden(Nodo *raiz, int arr[], int *n, int max) {
+    if (raiz == NULL) return;
+    guardarInorden(raiz->izq, arr, n, max);
+    if (*n < max) arr[(*n)++] = raiz->valor;
+    guardarInorden(raiz->der, arr, n, max);
+}
+
+void liberar(Nodo *raiz) {
+    if (raiz == NULL) return;
+    liberar(raiz->izq);
+    liberar(raiz->der);
+    free(raiz);
 }
 
 int main(void) {
-    probar("Anita lava la tina", 1);
-    probar("Yo hago yoga hoy", 1);
-    probar("Hola mundo", 0);
+    int claves[]   = {50, 30, 70, 20, 40, 60, 80, 35, 40};  /* el 40 se repite */
+    int esperado[] = {20, 30, 35, 40, 50, 60, 70, 80};
+    int recorrido[20];
+    int n = 0, i, ok, h;
+    Nodo *raiz = NULL;
+
+    for (i = 0; i < 9; i++)
+        raiz = insertar(raiz, claves[i]);
+
+    guardarInorden(raiz, recorrido, &n, 20);
+    ok = (n == 8);
+    for (i = 0; i < n && ok; i++)
+        if (recorrido[i] != esperado[i]) ok = 0;
+    printf("Inorden:");
+    for (i = 0; i < n; i++) printf(" %d", recorrido[i]);
+    printf("\n         (esperado 20 30 35 40 50 60 70 80)  %s\n", ok ? "OK" : "FALLO");
+
+    h = altura(raiz);
+    printf("Altura: %d (esperado 4)  %s\n", h, h == 4 ? "OK" : "FALLO");
+    h = altura(NULL);
+    printf("Altura del arbol vacio: %d (esperado 0)  %s\n", h, h == 0 ? "OK" : "FALLO");
+
+    liberar(raiz);
     return 0;
 }
+
